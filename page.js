@@ -1,0 +1,235 @@
+/* Interface.  Le texte de l'étudiant n'est jamais inséré comme HTML. */
+(function () {
+  "use strict";
+  const $ = (id) => document.getElementById(id);
+  // Secondes avant l'indice suivant ; ?delai=0 dans l'adresse pour les tests.
+  const param = parseInt(new URLSearchParams(location.search).get("delai"), 10);
+  const DELAI = Number.isNaN(param) ? 30 : param;
+  const NIVEAUX = 4;
+  const FINE = "\u202f", INSECABLE = "\u00a0";
+
+  let ex, etat;  // etat : { code, essais, verifie, aides: [{ niveau, essai, date }] }
+
+  function elt(nom, classe, texte) {
+    const e = document.createElement(nom);
+    if (classe) e.className = classe;
+    if (texte !== undefined) e.textContent = texte;
+    return e;
+  }
+
+  // Texte où `...` désigne du code.
+  function riche(e, texte) {
+    texte.split("`").forEach((t, i) => t && e.append(i % 2 ? elt("code", "", t) : t));
+    return e;
+  }
+
+  /* ----- Aperçu ----- */
+
+  const COMBINE = { "'": "\u0301", "`": "\u0300", "^": "\u0302", '"': "\u0308" };
+  const REGLES = [
+    [/^\\og(?![a-zA-Z])(\{\}|~|\s+)?/, () => "«" + FINE],
+    [/^\\fg(?![a-zA-Z])(\{\}|\s+)?/, () => FINE + "»"],
+    [/^[ \n]*»/, () => FINE + "»"],
+    [/^«[ \n]*/, () => "«" + FINE],
+    [/^[ ~\u00a0]*:(?=\s|$)/, () => INSECABLE + ":"],
+    [/^[ ~\u00a0]*([;!?])/, (m) => FINE + m[1]],
+    [/^---/, () => "—"], [/^--/, () => "–"],
+    [/^(\.\.\.|\\l?dots(?![a-zA-Z])(\{\})?)/, () => "…"],
+    [/^``/, () => "“"], [/^''/, () => "”"], [/^'/, () => "’"],
+    [/^~/, () => INSECABLE], [/^\\,/, () => FINE], [/^\\ /, () => " "],
+    [/^\\\\/, () => elt("br")],
+    [/^\\(['`^"])\{?([a-zA-Z])\}?/, (m) => (m[2] + COMBINE[m[1]]).normalize("NFC")],
+    [/^\\([%&#$_{}])/, (m) => m[1]],
+    [/^\\(up|textsuperscript)\{([^{}]*)\}/, (m) => elt("sup", "", m[2])],
+    [/^\\ier(?![a-zA-Z])(\{\}|\s+)?/, () => elt("sup", "", "er")],
+    [/^\\emph\{([^{}]*)\}/, (m) => elt("em", "", m[1])],
+    [/^\\textbf\{([^{}]*)\}/, (m) => elt("strong", "", m[1])],
+    [/^\\(ref|autoref|cref)\{([^{}]*)\}/, (m) =>
+      (m[1] === "ref" ? "" : "figure" + INSECABLE) + ((ex.refs || {})[m[2]] || "??")],
+    [/^\\(?:qty|SI)\{([^{}]*)\}\{([^{}]*)\}/, (m) => m[1] + INSECABLE +
+      m[2].replace(/\\kilo\s*\\met(re|er)/, "km").replace(/\\/g, "")],
+    [/^[{}]/, () => ""],
+    [/^\\([a-zA-Z]+|.)/, (m) => elt("span", "inconnu", m[0])],
+  ];
+
+  function rendreTexte(cible, s) {
+    let tampon = "";
+    const vider = () => { if (tampon) cible.append(tampon); tampon = ""; };
+    boucle: while (s) {
+      for (const [re, f] of REGLES) {
+        const m = re.exec(s);
+        if (!m) continue;
+        const r = f(m);
+        if (typeof r === "string") tampon += r;
+        else { vider(); cible.append(r); }
+        s = s.slice(m[0].length);
+        continue boucle;
+      }
+      if (s[0] !== "\u0001") tampon += s[0];
+      s = s.slice(1);
+    }
+    vider();
+  }
+
+  function apercu() {
+    const zone = $("apercu");
+    zone.replaceChildren();
+    let par = elt("div", "par");
+    zone.append(par);
+    for (const m of Moteur.morceaux($("code").value)) {
+      if (m.math) {
+        const corps = m.source.replace(/\u0001/g, "")
+          .replace(/^(\$\$|\$|\\\[|\\\()([\s\S]*)(\$\$|\$|\\\]|\\\))$/, "$2")
+          .replace(/^\\begin\{(math|displaymath)\}([\s\S]*)\\end\{\1\}$/, "$2");
+        const e = elt("span");
+        try {
+          katex.render(corps, e, { displayMode: m.affiche, macros: { ...ex.macros } });
+        } catch (err) {
+          e.className = "inconnu";
+          e.textContent = m.source;
+          e.title = String(err.message);
+        }
+        par.append(e);
+      } else {
+        m.source.split(/\n[ \t]*\n\s*/).forEach((t, i) => {
+          if (i) { par = elt("div", "par"); zone.append(par); }
+          rendreTexte(par, t);
+        });
+      }
+    }
+  }
+
+  /* ----- Résultat et indices ----- */
+
+  function extrait(pos) {
+    const s = etat.verifie, [i, j] = pos;
+    const p = elt("p");
+    const a = Math.max(0, i - 25), b = Math.min(s.length, j + 25);
+    const c = elt("code");
+    c.append((a ? "..." : "") + s.slice(a, i), elt("mark", "", s.slice(i, j)),
+      s.slice(j, b) + (b < s.length ? "..." : ""));
+    p.append("Ici : ", c);
+    return p;
+  }
+
+  function attente(aide) {
+    if (!aide.niveau || etat.essais > aide.essai) return 0;
+    return Math.max(0, Math.ceil(DELAI - (Date.now() - aide.date) / 1000));
+  }
+
+  function carte(faute, res, aide, n) {
+    const li = elt("li", res.etat);
+    if (res.etat === "corrigee") {
+      li.append(elt("div", "etat", "✓ Corrigé"), riche(elt("p"), faute.regle));
+      return li;
+    }
+    li.append(elt("div", "etat", "Faute " + n + (res.etat === "introuvable"
+      ? " : votre version n'est pas reconnue" : "")));
+    if (aide.niveau >= 1) li.append(riche(elt("p"), faute.theme));
+    if (aide.niveau >= 2) li.append(res.pos ? extrait(res.pos)
+      : elt("p", "", "Le passage a trop changé pour être retrouvé."));
+    if (aide.niveau >= 3) li.append(riche(elt("p"), faute.regle));
+    if (aide.niveau >= 4) li.append(riche(elt("p"), "Écrivez par exemple `" + faute.correction + "`."));
+    if (aide.niveau < NIVEAUX) {
+      const b = elt("button");
+      b.dataset.attente = n - 1;
+      b.addEventListener("click", () => {
+        Object.assign(aide, { niveau: aide.niveau + 1, essai: etat.essais, date: Date.now() });
+        sauver();
+        afficher();
+        const suivant = document.querySelector(`[data-attente="${n - 1}"]`);
+        if (suivant) suivant.focus();
+      });
+      li.append(b);
+    }
+    return li;
+  }
+
+  function minuterie() {
+    for (const b of document.querySelectorAll("[data-attente]")) {
+      const aide = etat.aides[b.dataset.attente], t = attente(aide);
+      const nom = ["Un indice", "Montrer l'endroit", "Donner la règle", "Donner la correction"][aide.niveau];
+      b.disabled = t > 0;
+      b.textContent = t > 0 ? `${nom} (après un nouvel essai ou dans ${t} s)` : nom;
+    }
+  }
+
+  function afficher() {
+    $("resultat").hidden = etat.verifie === null;
+    if (etat.verifie === null) return;
+    const r = Moteur.verifier(ex, etat.verifie);
+    const reste = r.fautes.filter((f) => f.etat !== "corrigee").length;
+    const total = ex.fautes.length;
+    const fini = !reste && !r.alertes.length;
+    $("bilan").textContent = fini ? "Bravo, toutes les fautes prévues sont corrigées !"
+      : !reste ? "Toutes les fautes prévues sont corrigées, mais il y a un nouveau problème."
+      : `Il reste ${reste} faute${reste > 1 ? "s" : ""} sur ${total}.`;
+    $("alertes").replaceChildren(...r.alertes.map((a) => riche(elt("li"), a)));
+    $("fautes").replaceChildren(...ex.fautes.map((f, i) => carte(f, r.fautes[i], etat.aides[i], i + 1)));
+    $("solution").hidden = !fini;
+    $("solution").querySelector("pre").textContent = ex.solution;
+    minuterie();
+  }
+
+  /* ----- État, conservé dans le navigateur ----- */
+
+  const cle = () => "correcteur:" + ex.id;
+  function sauver() {
+    try { localStorage.setItem(cle(), JSON.stringify(etat)); } catch { /* navigation privée */ }
+  }
+  function neuf() {
+    return { code: ex.depart, essais: 0, verifie: null,
+      aides: ex.fautes.map(() => ({ niveau: 0, essai: 0, date: 0 })) };
+  }
+  function charger() {
+    try {
+      const e = JSON.parse(localStorage.getItem(cle()));
+      if (e && e.aides.length === ex.fautes.length) return e;
+    } catch { /* état illisible */ }
+    return neuf();
+  }
+
+  function verifier() {
+    if (etat.verifie !== $("code").value) {
+      etat.essais++;
+      etat.verifie = $("code").value;
+    }
+    sauver();
+    afficher();
+  }
+
+  function ouvrir() {
+    ex = EXERCICES.find((e) => "#" + e.id === location.hash) || EXERCICES[0];
+    etat = charger();
+    $("menu").replaceChildren(...EXERCICES.map((e) => {
+      const a = elt("a", "", e.titre);
+      a.href = "#" + e.id;
+      a.title = "Séance " + e.seance;
+      if (e === ex) a.setAttribute("aria-current", "page");
+      return a;
+    }));
+    $("titre").textContent = ex.titre;
+    $("consigne").textContent = ex.consigne;
+    $("preambule").hidden = !ex.macros;
+    $("preambule").querySelector("pre").textContent = Object.entries(ex.macros || {})
+      .map(([n, d]) => `\\newcommand{${n}}${d.includes("#1") ? "[1]" : ""}{${d}}`).join("\n");
+    $("code").value = etat.code;
+    apercu();
+    afficher();
+  }
+
+  $("code").addEventListener("input", () => { etat.code = $("code").value; sauver(); apercu(); });
+  $("code").addEventListener("keydown", (e) => {
+    if (e.key === "Enter" && (e.ctrlKey || e.metaKey)) { e.preventDefault(); verifier(); }
+  });
+  $("verifier").addEventListener("click", verifier);
+  $("recommencer").addEventListener("click", () => {
+    if (!confirm("Effacer votre travail sur cet exercice ?")) return;
+    etat = neuf();
+    sauver();
+    ouvrir();
+  });
+  window.addEventListener("hashchange", ouvrir);
+  setInterval(minuterie, 1000);
+  ouvrir();
+})();

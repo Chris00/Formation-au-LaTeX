@@ -1,0 +1,59 @@
+// node tests/test.js : vérifie le moteur et chaque exercice.
+"use strict";
+const assert = require("node:assert/strict");
+const { verifier } = require("../moteur.js");
+const EX = require("../exercices.js");
+const par = Object.fromEntries(EX.map((e) => [e.id, e]));
+const etats = (e, s) => verifier(e, s).fautes.map((f) => f.etat);
+
+for (const e of EX) {
+  const d = verifier(e, e.depart), s = verifier(e, e.solution);
+  assert.ok(d.fautes.every((f) => f.etat === "presente"), e.id + " départ : " + etats(e, e.depart));
+  assert.deepEqual(d.alertes, [], e.id + " : alertes au départ");
+  assert.ok(s.fautes.every((f) => f.etat === "corrigee"), e.id + " solution : " + etats(e, e.solution));
+  assert.deepEqual(s.alertes, [], e.id + " : alertes dans la solution");
+  assert.ok(!etats(e, "").includes("corrigee"), e.id + " : un texte vide ne corrige rien");
+}
+
+// Variantes [exercice, à remplacer dans la solution, variante, acceptée ?]
+const V = [
+  ["guillemets", /\\og ([\s\S]*?)\\fg/, "«$1»", true],
+  ["guillemets", /\\og ([\s\S]*?)\\fg/, "« $1 »", true],
+  ["guillemets", /\\og ([\s\S]*?)\\fg/, "«~$1~»", false],
+  ["guillemets", /\\og ([\s\S]*?)\\fg/, "``$1''", false],
+  ["guillemets", "Émile", "\\'Emile", true],
+  ["guillemets", /---/g, "--", true],
+  ["guillemets", "13--14", "13---14", false],
+  ["insecables", "1\\ier{}", "1\\up{er}", true],
+  ["insecables", "\\ier{}", "\\ier", false],
+  ["insecables", "25~km", "\\qty{25}{\\km}", true],
+  ["insecables", "figure~", "figure ", false],
+  ["insecables", "figure~\\ref", "\\autoref", true],
+  ["maths-texte", /\\IR/g, "\\mathbb{R}", true],
+  ["maths-texte", /\\IR/g, "R", false],
+  ["maths-texte", "$f$ une fonction continue de $\\IR$ dans $\\IR$", "\\(f : \\IR \\to \\IR\\) une fonction continue", true],
+  ["maths-texte", "$a > 0$", "$a$ > 0", false],
+  ["maths-texte", "$a > 0$", "a $>$ 0", false],
+  ["polynome", "\\norm{f - g}", "\\|f - g\\|", true],
+  ["polynome", "\\norm{f - g}", "\\lVert f - g \\rVert", true],
+  ["polynome", "\\norm{f - g}", "||f - g||", false],
+  ["polynome", /\\Bigl([\s\S]*)\\Bigr/, "\\left$1\\right", true],
+  ["polynome", /\\Bigr/, "", false],
+  ["polynome", "\\epsilon.\n", "\\epsilon\n", false],
+  ["polynome", "\\epsilon.\n", "\\epsilon \\, .\n", true],
+  ["polynome", /\\begin\{equation\*\}([\s\S]*)\\end\{equation\*\}/, "\\[$1\\]", true],
+  ["polynome", /\\begin\{equation\*\}([\s\S]*)\\end\{equation\*\}/, "$$$$$1$$$$", false],
+  ["polynome", "\\e^x", "\\mathrm{e}^x", true],
+  ["polynome", "\\sin", "\\mathrm{sin}", false],
+  ["polynome", "$...", "$, etc.", true],
+  ["polynome", "$p > 1$", "$p > 1", false],
+  ["polynome", "$p > 1$", "% $p > 1$\n", false],
+];
+for (const [id, a, b, attendu] of V) {
+  const src = par[id].solution.replace(a, b);
+  assert.notEqual(src, par[id].solution, id + " : remplacement sans effet " + a);
+  const r = verifier(par[id], src);
+  const ok = r.fautes.every((f) => f.etat === "corrigee") && !r.alertes.length;
+  assert.equal(ok, attendu, `${id} : ${a} -> ${b}\n${etats(par[id], src)}\n${r.alertes}`);
+}
+console.log(`${EX.length} exercices et ${V.length} variantes : tout est bon.`);

@@ -1,0 +1,46 @@
+# Correcteur typographique LaTeX
+
+Page Web où les étudiants corrigent les fautes typographiques d'un
+texte LaTeX, avec des indices progressifs.  Tout se passe dans le
+navigateur : pas de serveur, rien n'est envoyé.
+
+## Utiliser
+
+Ouvrir `index.html`.  On peut donner un lien direct vers un exercice :
+`index.html#guillemets`.  `index.html?delai=0` supprime l'attente entre
+les indices (30 s par défaut).
+
+## Publier avec GitHub Pages
+
+Mettre ces fichiers à la racine d'un dépôt GitHub, puis choisir
+*Settings → Pages → Deploy from a branch*, la branche et `/ (root)`.
+
+## Ajouter un exercice
+
+Ajouter un élément à la liste de `exercices.js` :
+
+- `id`, `titre`, `seance`, `consigne` ;
+- `depart` : le texte fautif ; `solution` : une version correcte ;
+- `macros` (facultatif) : macros disponibles, au format de KaTeX ;
+- `refs` (facultatif) : numéros affichés pour `\ref` ;
+- `fautes` : pour chacune,
+  - `theme`, `regle`, `correction` : les indices ;
+  - `mauvais` : expressions régulières qui repèrent la faute ;
+  - `bon` : expressions régulières qui doivent toutes être présentes
+    une fois la faute corrigée.  Y prévoir les variantes correctes.
+
+`T(/.../)` cherche dans le texte, `M(/.../)` dans les maths et
+`{ re: /.../ }` partout.  Les commentaires sont ignorés.
+
+Vérifier ensuite avec `node tests/test.js` : chaque faute doit être
+détectée dans `depart` et aucune dans `solution`.  Ajouter à ce fichier
+les variantes à accepter ou à refuser.
+
+## Limites
+
+Le correcteur reconnaît des fautes prévues ; il ne garantit pas que le
+reste est juste.  L'aperçu est approximatif.
+
+## Licence des composants
+
+[KaTeX](https://katex.org/) 0.19.2 (licence MIT, voir `katex/LICENSE`).

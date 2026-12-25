@@ -1,0 +1,48 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>LaTeX : corriger la typographie</title>
+  <link rel="stylesheet" href="katex/katex.min.css">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <header>
+    <h1>LaTeX : corriger la typographie</h1>
+    <nav id="menu" aria-label="Exercices"></nav>
+  </header>
+  <main>
+    <h2 id="titre"></h2>
+    <p id="consigne"></p>
+    <details id="preambule"><summary>Macros disponibles dans cet exercice</summary><pre></pre></details>
+    <div class="colonnes">
+      <section>
+        <label for="code">Votre code</label>
+        <textarea id="code" spellcheck="false" autocapitalize="off" autocomplete="off" rows="14"></textarea>
+        <div class="boutons">
+          <button id="verifier" class="principal" title="Ctrl + Entrée">Vérifier</button>
+          <button id="recommencer">Recommencer</button>
+        </div>
+      </section>
+      <section>
+        <h3>Aperçu</h3>
+        <div id="apercu"></div>
+        <p class="note">Aperçu approximatif : seul LaTeX donne le rendu exact.</p>
+      </section>
+    </div>
+    <section id="resultat" hidden>
+      <p id="bilan" role="status"></p>
+      <ul id="alertes"></ul>
+      <ol id="fautes"></ol>
+      <details id="solution" hidden><summary>Une solution possible</summary><pre></pre></details>
+    </section>
+    <noscript>Cette page a besoin de JavaScript.</noscript>
+  </main>
+  <footer>Votre texte reste dans votre navigateur : rien n'est envoyé.</footer>
+  <script src="katex/katex.min.js"></script>
+  <script src="moteur.js"></script>
+  <script src="exercices.js"></script>
+  <script src="page.js"></script>
+</body>
+</html>
