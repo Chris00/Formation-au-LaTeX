@@ -156,7 +156,7 @@
 
   function afficher() {
     $("resultat").hidden = etat.verifie === null;
-    if (etat.verifie === null) return;
+    if (etat.verifie === null) { $("fautes").replaceChildren(); return; }
     const r = Moteur.verifier(ex, etat.verifie);
     const reste = r.fautes.filter((f) => f.etat !== "corrigee").length;
     const total = ex.fautes.length;
