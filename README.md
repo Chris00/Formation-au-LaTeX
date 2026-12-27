@@ -20,6 +20,9 @@ Mettre ces fichiers à la racine d'un dépôt GitHub, puis choisir
 Ajouter un élément à la liste de `exercices.js` :
 
 - `id`, `titre`, `seance`, `consigne` ;
+- `classe: true` (facultatif) : texte corrigé ensemble au cours.  Il est
+  rangé dans « Vu en classe » et sa correction est visible tout de
+  suite.  À publier de préférence *après* la séance ;
 - `depart` : le texte fautif ; `solution` : une version correcte ;
 - `macros` (facultatif) : macros disponibles, au format de KaTeX ;
 - `refs` (facultatif) : numéros affichés pour `\ref` ;

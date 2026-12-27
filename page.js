@@ -42,10 +42,13 @@
     [/^\\([%&#$_{}])/, (m) => m[1]],
     [/^\\(up|textsuperscript)\{([^{}]*)\}/, (m) => elt("sup", "", m[2])],
     [/^\\ier(?![a-zA-Z])(\{\}|\s+)?/, () => elt("sup", "", "er")],
+    [/^\\iere(?![a-zA-Z])(\{\}|\s+)?/, () => elt("sup", "", "re")],
+    [/^\\ieme(?![a-zA-Z])(\{\}|\s+)?/, () => elt("sup", "", "e")],
+    [/^\\underline\{([^{}]*)\}/, (m) => elt("u", "", m[1])],
     [/^\\emph\{([^{}]*)\}/, (m) => elt("em", "", m[1])],
     [/^\\textbf\{([^{}]*)\}/, (m) => elt("strong", "", m[1])],
     [/^\\(ref|autoref|cref)\{([^{}]*)\}/, (m) =>
-      (m[1] === "ref" ? "" : "figure" + INSECABLE) + ((ex.refs || {})[m[2]] || "??")],
+      (m[1] === "ref" ? "" : (m[2].startsWith("tab:") ? "tableau" : "figure") + INSECABLE) + ((ex.refs || {})[m[2]] || "??")],
     [/^\\(?:qty|SI)\{([^{}]*)\}\{([^{}]*)\}/, (m) => m[1] + INSECABLE +
       m[2].replace(/\\kilo\s*\\met(re|er)/, "km").replace(/\\/g, "")],
     [/^[{}]/, () => ""],
@@ -113,7 +116,7 @@
   }
 
   function attente(aide) {
-    if (!aide.niveau || etat.essais > aide.essai) return 0;
+    if (ex.classe || !aide.niveau || etat.essais > aide.essai) return 0;
     return Math.max(0, Math.ceil(DELAI - (Date.now() - aide.date) / 1000));
   }
 
@@ -156,7 +159,11 @@
 
   function afficher() {
     $("resultat").hidden = etat.verifie === null;
-    if (etat.verifie === null) { $("fautes").replaceChildren(); return; }
+    if (etat.verifie === null) {
+      $("fautes").replaceChildren();
+      $("solution").hidden = !ex.classe;
+      return;
+    }
     const r = Moteur.verifier(ex, etat.verifie);
     const reste = r.fautes.filter((f) => f.etat !== "corrigee").length;
     const total = ex.fautes.length;
@@ -166,8 +173,7 @@
       : `Il reste ${reste} faute${reste > 1 ? "s" : ""} sur ${total}.`;
     $("alertes").replaceChildren(...r.alertes.map((a) => riche(elt("li"), a)));
     $("fautes").replaceChildren(...ex.fautes.map((f, i) => carte(f, r.fautes[i], etat.aides[i], i + 1)));
-    $("solution").hidden = !fini;
-    $("solution").querySelector("pre").textContent = ex.solution;
+    $("solution").hidden = !fini && !ex.classe;
     minuterie();
   }
 
@@ -178,13 +184,14 @@
     try { localStorage.setItem(cle(), JSON.stringify(etat)); } catch { /* navigation privée */ }
   }
   function neuf() {
-    return { code: ex.depart, essais: 0, verifie: null,
+    return { depart: ex.depart, code: ex.depart, essais: 0, verifie: null,
       aides: ex.fautes.map(() => ({ niveau: 0, essai: 0, date: 0 })) };
   }
+  // « depart » : ne pas reprendre un travail fait sur un ancien texte.
   function charger() {
     try {
       const e = JSON.parse(localStorage.getItem(cle()));
-      if (e && e.aides.length === ex.fautes.length) return e;
+      if (e && e.depart === ex.depart && e.aides.length === ex.fautes.length) return e;
     } catch { /* état illisible */ }
     return neuf();
   }
@@ -199,14 +206,27 @@
   }
 
   function ouvrir() {
-    ex = EXERCICES.find((e) => "#" + e.id === location.hash) || EXERCICES[0];
+    ex = EXERCICES.find((e) => "#" + e.id === location.hash) || EXERCICES.find((e) => !e.classe);
     etat = charger();
-    $("menu").replaceChildren(...EXERCICES.map((e) => {
-      const a = elt("a", "", e.titre);
-      a.href = "#" + e.id;
-      a.title = "Séance " + e.seance;
-      if (e === ex) a.setAttribute("aria-current", "page");
-      return a;
+    $("menu").replaceChildren(...[["Pour s'entraîner", false], ["Vu en classe", true]].map(([nom, classe]) => {
+      const p = elt("p");
+      p.append(elt("strong", "", nom));
+      for (const e of EXERCICES.filter((e) => !!e.classe === classe)) {
+        const a = elt("a", "", e.titre);
+        a.href = "#" + e.id;
+        a.title = "Séance " + e.seance;
+        if (e === ex) a.setAttribute("aria-current", "page");
+        p.append(a);
+      }
+      return p;
+    }));
+    $("solution").open = false;
+    $("solution").querySelector("summary").textContent = ex.classe ? "La correction" : "Une solution possible";
+    $("solution").querySelector("pre").textContent = ex.solution;
+    $("regles").replaceChildren(...(ex.classe ? ex.fautes : []).map((f) => {
+      const li = riche(elt("li"), "`" + f.correction + "`");
+      li.append(elt("br"));
+      return riche(li, f.regle);
     }));
     $("titre").textContent = ex.titre;
     $("consigne").textContent = ex.consigne;
