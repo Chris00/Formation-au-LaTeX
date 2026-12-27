@@ -49,7 +49,9 @@
     [/^\\textbf\{([^{}]*)\}/, (m) => elt("strong", "", m[1])],
     [/^\\(ref|autoref|cref)\{([^{}]*)\}/, (m) =>
       (m[1] === "ref" ? "" : (m[2].startsWith("tab:") ? "tableau" : "figure") + INSECABLE) + ((ex.refs || {})[m[2]] || "??")],
-    [/^\\(?:qty|SI)\{([^{}]*)\}\{([^{}]*)\}/, (m) => m[1] + INSECABLE +
+    [/^\\cite(?:\[([^\]]*)\])?\{([^{}]*)\}/, (m) =>
+      "[" + m[2] + (m[1] ? ", " + m[1].replace(/~/g, INSECABLE) : "") + "]"],
+    [/^\\(?:qty|SI)\{([^{}]*)\}\{([^{}]*)\}/, (m) => m[1].replace(".", ",") + INSECABLE +
       m[2].replace(/\\kilo\s*\\met(re|er)/, "km").replace(/\\/g, "")],
     [/^[{}]/, () => ""],
     [/^\\([a-zA-Z]+|.)/, (m) => elt("span", "inconnu", m[0])],
@@ -74,8 +76,27 @@
     vider();
   }
 
+  // KaTeX ne connaît pas siunitx : \qty{9.8}{\m\per\s\squared} -> 9{,}8\,\text{m}\,\text{s}^{-2}
+  function unites(corps) {
+    return corps.replace(/\\(?:qty|SI)\{([^{}]*)\}\{([^{}]*)\}/g, (_, n, u) => {
+      let par = false;
+      const res = [];
+      for (const [, nom] of u.matchAll(/\\([a-zA-Z]+)/g)) {
+        const d = res[res.length - 1];
+        if (nom === "per") par = true;
+        else if (nom === "squared" && d) d.exp *= 2;
+        else if (nom === "cubed" && d) d.exp *= 3;
+        else { res.push({ nom, exp: par ? -1 : 1 }); par = false; }
+      }
+      const unite = res.map((r) => `\\text{${r.nom}}` + (r.exp === 1 ? "" : `^{${r.exp}}`)).join("\\,");
+      return n.replace(".", "{,}") + "\\," + (unite || `\\text{${u}}`);
+    });
+  }
+
   function apercu() {
     const zone = $("apercu");
+    zone.parentElement.hidden = ex.apercu === false;
+    if (ex.apercu === false) return;
     zone.replaceChildren();
     let par = elt("div", "par");
     zone.append(par);
@@ -86,7 +107,7 @@
           .replace(/^\\begin\{(math|displaymath)\}([\s\S]*)\\end\{\1\}$/, "$2");
         const e = elt("span");
         try {
-          katex.render(corps, e, { displayMode: m.affiche, macros: { ...ex.macros } });
+          katex.render(unites(corps), e, { displayMode: m.affiche, macros: { ...ex.macros } });
         } catch (err) {
           e.className = "inconnu";
           e.textContent = m.source;

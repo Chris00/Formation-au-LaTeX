@@ -294,6 +294,224 @@ On peut par exemple appliquer ce résultat aux fonctions $\sin(x)$, $\ln(1+x)$, 
           bon: [T(/\.\.\.|…|\\l?dots|etc\./)] },
       ],
     },
+    {
+      id: "valeur-propre",
+      titre: "Valeur propre",
+      seance: 2,
+      classe: true,
+      consigne: "Ce texte contient 11 fautes.",
+      macros: { "\\R": "\\mathbb{R}", "\\norm": "\\mathopen\\|#1\\mathclose\\|" },
+      depart: R`Soit A une matrice symétrique réelle et $\lambda_{max}$ sa plus grande valeur propre.  $\forall x = (x_1,...,x_n) \in R^n$, on a
+$$
+  <Ax, x> <= \lambda_{max} ||x||^2
+$$
+
+où $<\cdot,\cdot>$ est le produit scalaire.  L'égalité a lieu si $Ax = \lambda_{max} x$.
+`,
+      solution: R`Soit $A$ une matrice symétrique réelle et $\lambda_{\text{max}}$ sa plus grande valeur propre.  Pour tout $x = (x_1, \dotsc, x_n) \in \R^n$, on a
+\begin{equation*}
+  \langle Ax, x \rangle \le \lambda_{\text{max}} \norm{x}^2,
+\end{equation*}
+où $\langle \cdot, \cdot \rangle$ est le produit scalaire.  L'égalité a lieu si $Ax = \lambda_{\text{max}} x$.
+`,
+      fautes: [
+        { theme: "Regardez le nom de la matrice, au début.",
+          regle: "Une variable s'écrit toujours en mode mathématique, même seule.",
+          correction: "Soit $A$ une matrice",
+          mauvais: [T(/Soit\s+A\b/)],
+          bon: [{ re: /Soit\s*(\$|\\\()\s*A/ }] },
+        { theme: "Regardez l'indice de λ.",
+          regle: "Un indice qui est un mot est droit : `\\text{...}`.",
+          correction: R`\lambda_{\text{max}}`,
+          mauvais: [M(/_\s*\{\s*\\?max\s*\}|_\s*\\max/)],
+          bon: [M(/\\lambda/)] },
+        { theme: "Lisez la seconde phrase : par quoi commence-t-elle ?",
+          regle: "Pas de `\\forall` comme abréviation, ni de symbole en début de phrase.",
+          correction: "Pour tout $x = ...$",
+          mauvais: [M(/\\forall/)],
+          bon: [T(/Pour\s+tout|Quel\s+que\s+soit/i)] },
+        { theme: "Regardez les composantes de x.",
+          regle: "Entre virgules, les points de suspension s'écrivent `\\dotsc`.",
+          correction: R`(x_1, \dotsc, x_n)`,
+          mauvais: [M(/\.\.\.|…/)],
+          bon: [M(/x_1\s*,\s*\\(dotsc|ldots|dots)(?![a-zA-Z])\s*,\s*x_n/)] },
+        { theme: "Regardez l'ensemble des réels.",
+          regle: "L'ensemble des réels se note avec un « R » ajouré : `\\R` (ou `\\mathbb{R}`).",
+          correction: R`\in \R^n`,
+          mauvais: [M(/(?<![\\a-zA-Z{])R(?![a-zA-Z])/)],
+          bon: [M(/\\I?R(?![a-zA-Z])|\\mathbb\s*\{?R\}?/)] },
+        { theme: "Comment la formule hors texte est-elle délimitée ?",
+          regle: "Pas de `$$` : utilisez `equation*` ou `\\[...\\]`.",
+          correction: R`\begin{equation*} ... \end{equation*}`,
+          mauvais: [{ re: /\$\$/ }],
+          bon: [{ re: /\\begin\{(equation|align|gather)\*?\}|\\\[/ }] },
+        { theme: "Regardez les délimiteurs du produit scalaire (deux endroits).",
+          regle: "`<` et `>` sont des comparaisons.  Les délimiteurs sont `\\langle` et `\\rangle`.",
+          correction: R`\langle Ax, x \rangle`,
+          mauvais: [M(/<(?!\s*=)|(?<!=\s*)>/)],
+          bon: [M(/\\langle[\s\S]*\\rangle[\s\S]*\\langle[\s\S]*\\rangle/)] },
+        { theme: "Regardez le signe de l'inégalité.",
+          regle: "« Inférieur ou égal » s'écrit `\\le`.",
+          correction: R`\le`,
+          mauvais: [M(/<\s*=/)],
+          bon: [M(/\\(leq?|leqslant)(?![a-zA-Z])/)] },
+        { theme: "Regardez les barres de la norme.",
+          regle: "La norme s'écrit avec `\\|` des deux côtés, ou mieux avec une macro `\\norm`.",
+          correction: R`\norm{x}^2`,
+          mauvais: [M(/(?<!\\)\|\s*(?<!\\)\|/)],
+          bon: [M(/\\norm\s*\{\s*x\s*\}|(\\\||\\[lr]?Vert)\s*x[\s\S]{0,12}?(\\\||\\[lr]?Vert)/)] },
+        { theme: "Lisez à voix haute la formule et la suite : où faites-vous une pause ?",
+          regle: "Une formule porte la ponctuation de la phrase.  Ici, une virgule avant « où ».",
+          correction: R`\norm{x}^2,`,
+          mauvais: [M(/[^,\s\u0001]\s*(\\end\{(?:equation|align|gather)\*?\}|\\\]|\$\$)/)],
+          bon: [M(/,\s*(\\end|\\\])/)] },
+        { theme: "Combien de paragraphes ce texte a-t-il ?",
+          regle: "Pas de ligne vide après une formule si la phrase continue.",
+          correction: R`\end{equation*}` + "` puis, à la ligne suivante, `où",
+          mauvais: [{ re: /\n[ \t]*\n\s*où/ }],
+          bon: [{ re: /(\}|\\\])[ \t]*\n?[ \t]*où/ }] },
+      ],
+    },
+    {
+      id: "planetes",
+      titre: "Deux planètes",
+      seance: 3,
+      classe: true,
+      apercu: false,
+      consigne: "Ce texte contient 9 fautes.  La source [1] a la clef « nasa » dans le fichier .bib.",
+      depart: R`\begin{table}
+  \begin{tabular}{|l|c|c|}
+    \hline
+    Planète& Gravité& Diamètre\\
+    \hline
+    Mars& 3,72 m/s2& 6779 km\\
+    \hline
+    Jupiter& 24,79 m/s2& 139820 km\\
+    \hline
+  \end{tabular}
+  \label{tab:planetes}
+  \caption{Gravité et diamètre des planètes.}
+\end{table}
+
+Le tableau ci-dessus reprend les valeurs de [1].
+`,
+      solution: R`\begin{table}
+  \centering
+  \caption{Gravité et diamètre des planètes.}
+  \label{tab:planetes}
+  \begin{tabular}{@{}lS[table-format=2.2]S[table-format=6.0]@{}}
+    \toprule
+    Planète& {Gravité (\unit{\m\per\s\squared})}& {Diamètre (\unit{\km})}\\
+    \midrule
+    Mars& 3.72& 6779\\
+    Jupiter& 24.79& 139820\\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+Le tableau~\ref{tab:planetes} reprend les valeurs de~\cite{nasa}.
+`,
+      fautes: [
+        { theme: "Regardez le format des colonnes.",
+          regle: "Pas de filets verticaux dans un tableau.",
+          correction: R`\begin{tabular}{@{}l...@{}}`,
+          mauvais: [{ re: /\\begin\{tabular\}\{[^\n]*\|/ }],
+          bon: [{ re: /\\begin\{tabular\}\{/ }] },
+        { theme: "Combien de lignes horizontales sont utiles ?",
+          regle: "Trois filets horizontaux suffisent, ceux de `booktabs`.",
+          correction: R`\toprule` + "`, `" + R`\midrule` + "`, `" + R`\bottomrule`,
+          mauvais: [{ re: /\\hline/ }],
+          bon: [{ re: /\\toprule[\s\S]*\\midrule[\s\S]*\\bottomrule/ }] },
+        { theme: "Où sera le tableau dans la largeur de la page ?",
+          regle: "On centre le contenu d'un tableau flottant avec `\\centering`.",
+          correction: R`\centering`,
+          mauvais: [{ re: /\\begin\{table\}(\[[^\]]*\])?(?![\s\S]*(\\centering|\\begin\{center\}))/ }],
+          bon: [{ re: /\\centering|\\begin\{center\}/ }] },
+        { theme: "Qu'est-ce qui se répète dans chaque colonne ?",
+          regle: "Les unités se mettent une seule fois, dans l'en-tête.",
+          correction: R`{Diamètre (\unit{\km})}`,
+          mauvais: [{ re: /\d\s*~?\s*(km|m\/s)|\\qty\{/ }],
+          bon: [{ re: /Gravité[^&]*\(?[\s\S]*Diamètre[^&\\]*(\\unit|\\si|km)/ }] },
+        { theme: "Regardez l'unité de la gravité.",
+          regle: "Une unité a de vrais exposants : `\\unit` (package `siunitx`) les écrit.",
+          correction: R`\unit{\m\per\s\squared}`,
+          mauvais: [{ re: /m\/s2/ }],
+          bon: [{ re: /\\(unit|si)(\[[^\]]*\])?\{(\\m(eter|etre)?\s*\\per\s*\\s(econd)?\s*\\squared|m\/s\^2|m\.s\^\{-2\})\}|m\/s\$\^2\$|\\up\{2\}|\\,s\}?\^\{-2\}/ }] },
+        { theme: "Les nombres d'une colonne sont-ils faciles à comparer ?",
+          regle: "On aligne les nombres sur la virgule, avec une colonne `S` (package `siunitx`).",
+          correction: "S[table-format=2.2]",
+          mauvais: [{ re: /\\begin\{tabular\}\{[^\nS]*\}[ \t]*\n/ }],
+          bon: [{ re: /\\begin\{tabular\}\{[^\n]*S[^\n]*S/ }, { re: /3[.,]72[\s\S]*24[.,]79/ }] },
+        { theme: "Dans quel ordre sont `\\label` et `\\caption` ?",
+          regle: "`\\label` se met après `\\caption`, qui crée le numéro.",
+          correction: R`\caption{...} \label{tab:planetes}`,
+          mauvais: [{ re: /\\label\{[\s\S]*\\caption/ }],
+          bon: [{ re: /\\caption\{[\s\S]*\\label\{tab:planetes\}/ }] },
+        { theme: "Le tableau sera-t-il toujours au-dessus de cette phrase ?",
+          regle: "LaTeX peut déplacer un tableau : on y renvoie par son numéro, avec `\\ref`.",
+          correction: R`tableau~\ref{tab:planetes}`,
+          mauvais: [T(/ci-dessus|ci-dessous/), T(/tableau\s+\\ref/), T(/tableau[\s~]*\d/)],
+          bon: [T(/tableau(~|\u00a0)\\ref\{tab:planetes\}|\\autoref\{tab:planetes\}|\\cref\{tab:planetes\}/)] },
+        { theme: "D'où vient ce numéro de référence ?",
+          regle: "On ne recopie pas le numéro d'une référence : on utilise `\\cite`.",
+          correction: R`valeurs de~\cite{nasa}`,
+          mauvais: [T(/\[1\]/)],
+          bon: [T(/\\(text|paren|auto)?cite(\[[^\]]*\])?\{nasa\}/)] },
+      ],
+    },
+    {
+      id: "pendule",
+      titre: "Figures, unités et sources",
+      seance: 3,
+      consigne: "Corrigez les fautes de ce texte.  La figure 1 a l'étiquette (label) « fig:pendule » et la référence [2] a la clef « halliday » dans le fichier .bib.",
+      refs: { "fig:pendule": "1" },
+      depart: R`Le pendule de la figure ci-dessous mesure 1.5 m. A chaque essai, on compte dix oscillations - soit environ 25 s - puis on en déduit g = 9.8 m/s2.  La théorie est expliquée dans [2, page 414].
+`,
+      solution: R`Le pendule de la figure~\ref{fig:pendule} mesure \qty{1.5}{\m}. À chaque essai, on compte dix oscillations --- soit environ \qty{25}{\s} --- puis on en déduit $g = \qty{9.8}{\m\per\s\squared}$.  La théorie est expliquée dans~\cite[page~414]{halliday}.
+`,
+      fautes: [
+        { theme: "Où sera la figure, une fois le document compilé ?",
+          regle: "LaTeX peut déplacer une figure : on y renvoie par son numéro, avec `\\ref`.",
+          correction: R`figure~\ref{fig:pendule}`,
+          mauvais: [T(/ci-dessous|ci-dessus/), T(/figure\s+\\ref/), T(/figure[\s~]*\d/)],
+          bon: [T(/figure(~|\u00a0)\\ref\{fig:pendule\}|\\autoref\{fig:pendule\}|\\cref\{fig:pendule\}/)] },
+        { theme: "Regardez la longueur du pendule.",
+          regle: "En français, on écrit une virgule décimale, et l'unité n'est jamais séparée du nombre.  `\\qty` fait les deux.",
+          correction: R`\qty{1.5}{\m}` + "` ou `1,5~m",
+          mauvais: [T(/(?<!\{)1\.5/), T(/1,5[ \n]+m/)],
+          bon: [{ re: /\\(qty|SI)\{1[.,]5\}\{(\\m(eter|etre)?|m)\}|1(,|\{,\})5(\$)?(~|\u00a0|\\,)(\\text\{)?m/ }] },
+        { theme: "Regardez le début de la seconde phrase.",
+          regle: "En français, les majuscules s'accentuent.",
+          correction: "À chaque essai",
+          mauvais: [T(/(?<!\\`)\bA\s+chaque/)],
+          bon: [T(/(À|\\`\{?A\}?)\s+chaque/)] },
+        { theme: "Regardez ce qui encadre l'incise.",
+          regle: "Une incise s'encadre de tirets longs, `---` (ou `--`), pas de traits d'union.",
+          correction: "--- soit environ ... ---",
+          mauvais: [T(/oscillations\s+-\s/), T(/(s|\})\s+-\s+puis/)],
+          bon: [T(/oscillations[\s~]*(---?|[—–])[\s~]*soit[\s\S]*(---?|[—–])[\s~]*puis/)] },
+        { theme: "Regardez la durée.",
+          regle: "Un nombre et son unité ne doivent pas être séparés.",
+          correction: R`\qty{25}{\s}` + "` ou `25~s",
+          mauvais: [T(/25[ \n]+s\b/)],
+          bon: [{ re: /25(~|\u00a0|\\,)s|\\(qty|SI)\{25\}\{(\\s(econd)?|s)\}/ }] },
+        { theme: "Regardez la valeur de g.",
+          regle: "Une égalité entière est en mode mathématique.",
+          correction: R`$g = \qty{9.8}{\m\per\s\squared}$`,
+          mauvais: [T(/\bg\s*=/), T(/=/)],
+          bon: [M(/g\s*=[\s\S]*9/)] },
+        { theme: "Regardez l'unité de g.",
+          regle: "Une unité a de vrais exposants : `\\unit` ou `\\qty` (package `siunitx`) les écrivent.",
+          correction: R`\qty{9.8}{\m\per\s\squared}`,
+          mauvais: [{ re: /m\/s2/ }],
+          bon: [{ re: /\\squared|s\}?\^\{?-?2|\\up\{-?2\}/ }] },
+        { theme: "D'où vient ce numéro de référence ?",
+          regle: "On ne recopie pas le numéro d'une référence : on utilise `\\cite`, avec la page entre crochets.",
+          correction: R`dans~\cite[page~414]{halliday}`,
+          mauvais: [T(/\[2,/), T(/\[2\]/)],
+          bon: [T(/\\(text|paren|auto)?cite\[(page|p\.)?[\s~\u00a0]*414\]\{halliday\}/)] },
+      ],
+    },
   ];
 
   if (typeof module !== "undefined") module.exports = EXERCICES;

@@ -25,6 +25,8 @@ Ajouter un élément à la liste de `exercices.js` :
   suite.  À publier de préférence *après* la séance ;
 - `depart` : le texte fautif ; `solution` : une version correcte ;
 - `macros` (facultatif) : macros disponibles, au format de KaTeX ;
+- `apercu: false` (facultatif) : cache l'aperçu, qui ne sait pas
+  afficher les tableaux ;
 - `refs` (facultatif) : numéros affichés pour `\ref` ;
 - `fautes` : pour chacune,
   - `theme`, `regle`, `correction` : les indices ;
