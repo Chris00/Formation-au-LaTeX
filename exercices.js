@@ -548,6 +548,104 @@ Le tableau~\ref{tab:planetes} reprend les valeurs de~\cite{nasa}.
           bon: [T(/\\(text|paren|auto)?cite\[(page|p\.)?[\s~\u00a0]*414\]\{halliday\}/)] },
       ],
     },
+    {
+      id: "metaux",
+      titre: "Trois métaux",
+      seance: 3,
+      apercu: false,
+      consigne: "Ce tableau et la phrase qui suit contiennent 10 fautes.  Donnez au tableau l'étiquette (label) « tab:metaux ».",
+      depart: R`\begin{table}[htb]
+  \centering
+  \begin{tabular}{|c|c|c|}
+    \hline
+    Métal& Masse volumique& Fusion\\
+    \hline
+    Aluminium& 2,70 g/cm3& 660,3 °C\\
+    \hline
+    Cuivre& 8,96 g/cm3& 1084,6 °C\\
+    \hline
+    Mercure& 13,53 g/cm3& -38,8 °C\\
+    \hline
+  \end{tabular}
+
+  Tableau 1 : Propriétés de trois métaux.
+\end{table}
+
+Le tableau 1 montre que le mercure est liquide à 20 °C.
+`,
+      solution: R`\begin{table}[htb]
+  \centering
+  \caption{Propriétés de trois métaux.}
+  \label{tab:metaux}
+  \begin{tabular}{@{}lS[table-format=2.2]S[table-format=-4.1]@{}}
+    \toprule
+    Métal& {Masse volumique (\unit{\g\per\cm\cubed})}& {Fusion (\unit{\degreeCelsius})}\\
+    \midrule
+    Aluminium& 2.70& 660.3\\
+    Cuivre& 8.96& 1084.6\\
+    Mercure& 13.53& -38.8\\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+Le tableau~\ref{tab:metaux} montre que le mercure est liquide à \qty{20}{\degreeCelsius}.
+`,
+      fautes: [
+        { theme: "Regardez les traits verticaux.",
+          regle: "Pas de filets verticaux dans un tableau.",
+          correction: R`\begin{tabular}{@{}l...@{}}`,
+          mauvais: [{ re: /\\begin\{tabular\}\{[^\n]*\|/ }],
+          bon: [{ re: /\\begin\{tabular\}\{/ }] },
+        { theme: "Combien de lignes horizontales sont utiles ?",
+          regle: "Trois filets horizontaux suffisent, ceux de `booktabs`.",
+          correction: R`\toprule` + "`, `" + R`\midrule` + "`, `" + R`\bottomrule`,
+          mauvais: [{ re: /\\hline/ }, { re: /\\midrule(?=[\s\S]*\\midrule)/ }],
+          bon: [{ re: /\\toprule[\s\S]*\\midrule[\s\S]*\\bottomrule/ }] },
+        { theme: "Les noms des métaux forment-ils une colonne facile à parcourir ?",
+          regle: "Une colonne de texte s'aligne à gauche, avec `l`.",
+          correction: R`\begin{tabular}{@{}l...@{}}`,
+          mauvais: [{ re: /\\begin\{tabular\}\{\s*(@\{\}|\|)*\s*[crS]/ }],
+          bon: [{ re: /\\begin\{tabular\}\{\s*(@\{\}|\|)*\s*l/ }] },
+        { theme: "Quel métal a la plus grande masse volumique ?  Le voit-on d'un coup d'œil ?",
+          regle: "On aligne les nombres sur la virgule, avec une colonne `S` (package `siunitx`).  Dans une telle colonne, le texte de l'en-tête se met entre accolades.",
+          correction: "S[table-format=2.2]S[table-format=-4.1]` et `{Fusion ...}",
+          mauvais: [{ re: /\\begin\{tabular\}\{(?![^\n]*S[^\n]*S)[^\n]*/ }, { re: /&\s*(Masse volumique|Fusion)/i }],
+          bon: [{ re: /\\begin\{tabular\}\{[^\n]*S[^\n]*S/ },
+                { re: /2[.,]70?[\s\S]*8[.,]96[\s\S]*13[.,]53/ }] },
+        { theme: "Qu'est-ce qui se répète dans chaque colonne ?",
+          regle: "Les unités se mettent une seule fois, dans l'en-tête.",
+          correction: R`{Fusion (\unit{\degreeCelsius})}`,
+          mauvais: [{ re: /\d(\s|~|\\,)*(g\/cm|°)[^\n]*\\\\/ }, { re: /\\(qty|SI)\{[^\n]*\\\\/ }],
+          bon: [{ re: /masse\s+volumique[^&]*(cm|\\centi)[^&]*&[^&]*fusion[^&]*(elsius|°|\\circ)/i }] },
+        { theme: "Regardez l'unité de la masse volumique.",
+          regle: "Une unité a de vrais exposants : `\\unit` (package `siunitx`) les écrit.",
+          correction: R`\unit{\g\per\cm\cubed}`,
+          mauvais: [{ re: /cm3/ }],
+          bon: [{ re: /(\\cm|\\centi\s*\\met(er|re))\s*\\cubed|\\cubic\s*(\\cm|\\centi)|cm\}?\$?\^\{?-?3|cm\\(up|textsuperscript)\{-?3\}|cm³/ }] },
+        { theme: "Qui a numéroté ce tableau : vous ou LaTeX ?",
+          regle: "On écrit une légende avec `\\caption` : LaTeX ajoute lui-même le numéro.",
+          correction: R`\caption{Propriétés de trois métaux.}`,
+          mauvais: [{ re: /Tableau[\s~]*1\s*[:.—–-]/ }],
+          bon: [{ re: /\\caption(\[[^\]]*\])?\{\s*[^\s}]/ }] },
+        { theme: "Que veut-on savoir avant de lire un tableau ?",
+          regle: "La légende d'un tableau se place au-dessus de lui.",
+          correction: R`\caption{...} \label{...} \begin{tabular}`,
+          mauvais: [{ re: /\\end\{tabular\}[\s\S]*?(\\caption|Tableau[\s~]*1\s*:)/ }],
+          bon: [{ re: /\\caption[\s\S]*\\begin\{tabular\}/ }] },
+        { theme: "Et si vous ajoutez un tableau avant celui-ci ?",
+          regle: "On ne tape pas le numéro : `\\label`, après `\\caption`, le nomme et `\\ref` l'affiche.",
+          correction: R`\label{tab:metaux}` + "` et `" + R`tableau~\ref{tab:metaux}`,
+          mauvais: [T(/tableau[\s~]*1\s+montre/), T(/tableau\s+\\ref/),
+                    { re: /\\label\{[\s\S]*\\caption/ }],
+          bon: [T(/tableau(~|\u00a0)\\ref\{tab:metaux\}|\\(autoref|cref)\{tab:metaux\}/),
+                { re: /\\caption[\s\S]*\\label\{tab:metaux\}/ }] },
+        { theme: "Regardez la fin de la phrase : que se passe-t-il si la ligne est coupée là ?",
+          regle: "Un nombre et son unité ne doivent pas être séparés.",
+          correction: R`\qty{20}{\degreeCelsius}` + "` ou `20~°C",
+          mauvais: [T(/à\s+20[ \n]+(°|\\)/)],
+          bon: [{ re: /à[\s~]+\$?(20(~|\u00a0|\\,)\s*\$?(°|\\textdegree|\\degree|\{?\}?\^)|\\(qty|SI)\{20\}\{)/ }] },
+      ],
+    },
   ];
 
   if (typeof module !== "undefined") module.exports = EXERCICES;
