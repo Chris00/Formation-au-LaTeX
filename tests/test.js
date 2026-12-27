@@ -131,6 +131,28 @@ for (const [id, a, b, attendu] of V) {
   const ok = r.fautes.every((f) => f.etat === "corrigee") && !r.alertes.length;
   assert.equal(ok, attendu, `${id} : ${a} -> ${b}\n${etats(par[id], src)}\n${r.alertes}`);
 }
+// Messages quand il manque quelque chose
+for (const [id, a, n, message] of [
+  ["metaux", /  \\caption.*\n/, 7, /pas de légende/],
+  ["metaux", /  \\caption.*\n/, 8, /quand le tableau aura/],
+  ["metaux", /  \\caption.*\n/, 9, /quand le tableau aura/],
+  ["metaux", /  \\label.*\n/, 9, /étiquette/],
+  ["metaux", "~\\ref{tab:metaux}", 9, /renvoie/],
+  ["metaux", "    \\midrule\n", 2, /filets/],
+  ["metaux", " (\\unit{\\degreeCelsius})", 5, /en-tête/],
+  ["metaux", " (\\unit{\\g\\per\\cm\\cubed})", 6, /masse volumique/],
+  ["planetes", " (\\unit{\\km})", 4, /en-tête/],
+  ["planetes", " (\\unit{\\m\\per\\s\\squared})", 5, /gravité/],
+  ["planetes", "~\\cite{nasa}", 9, /cite pas/],
+  ["planetes", /  \\caption.*\n/, 7, /pas de légende/],
+  ["planetes", /  \\label.*\n/, 7, /étiquette/],
+  ["planetes", "~\\ref{tab:planetes}", 8, /renvoie/],
+]) {
+  const f = verifier(par[id], par[id].solution.replace(a, "")).fautes[n - 1];
+  assert.equal(f.etat, "introuvable", `${id} ${n}`);
+  assert.match(f.manque || "", message, `${id} ${n}`);
+}
+
 // Lecture des tableaux et des unités
 const L = require("../lecture.js");
 const FINE = "\u202f";

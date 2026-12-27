@@ -60,14 +60,15 @@
   }
 
   // État d'une faute : "presente", "corrigee" ou "introuvable" (le
-  // passage n'est ni fautif ni reconnu comme correct).
+  // passage n'est ni fautif ni reconnu comme correct).  Dans ce dernier
+  // cas, « manque » est le message du premier motif attendu absent.
   function etatFaute(z, faute) {
     for (const m of faute.mauvais) {
       const pos = cherche(z, m);
       if (pos) return { etat: "presente", pos };
     }
-    const ok = faute.bon.every((m) => cherche(z, m));
-    return { etat: ok ? "corrigee" : "introuvable", pos: null };
+    const absent = faute.bon.find((m) => !cherche(z, m));
+    return { etat: absent ? "introuvable" : "corrigee", pos: null, manque: absent && absent.sinon };
   }
 
   /* Fautes générales : signalées seulement si l'étudiant les introduit,

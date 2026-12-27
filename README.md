@@ -40,6 +40,8 @@ Ajouter un élément à la liste de `exercices.js` :
   - `mauvais` : expressions régulières qui repèrent la faute ;
   - `bon` : expressions régulières qui doivent toutes être présentes
     une fois la faute corrigée.  Y prévoir les variantes correctes.
+    `sinon(motif, message)` dit ce qui manque, au lieu de « votre
+    version n'est pas reconnue ».
 
 `T(/.../)` cherche dans le texte, `M(/.../)` dans les maths et
 `{ re: /.../ }` partout.  Les commentaires sont ignorés.

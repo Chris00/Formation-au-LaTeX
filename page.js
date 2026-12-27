@@ -223,11 +223,12 @@
       li.append(elt("div", "etat", "✓ Corrigé"), riche(elt("p"), faute.regle));
       return li;
     }
-    li.append(elt("div", "etat", "Faute " + n + (res.etat === "introuvable"
-      ? " : votre version n'est pas reconnue" : "")));
+    li.append(riche(elt("div", "etat"), "Faute " + n + (res.etat === "introuvable"
+      ? " : " + (res.manque || "votre version n'est pas reconnue") : "")));
     if (aide.niveau >= 1) li.append(riche(elt("p"), faute.theme));
     if (aide.niveau >= 2) li.append(res.pos ? extrait(res.pos)
-      : elt("p", "", "Le passage a trop changé pour être retrouvé."));
+      : elt("p", "", res.manque ? "Pas d'endroit à montrer : il manque quelque chose."
+        : "Le passage a trop changé pour être retrouvé."));
     if (aide.niveau >= 3) li.append(riche(elt("p"), faute.regle));
     if (aide.niveau >= 4) li.append(riche(elt("p"), "Écrivez par exemple `" + faute.correction + "`."));
     if (aide.niveau < NIVEAUX) {
