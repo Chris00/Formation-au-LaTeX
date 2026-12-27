@@ -40,6 +40,7 @@ textarea { width: 100%; padding: .7rem; border: 1px solid var(--bord); border-ra
 pre { overflow-x: auto; padding: .7rem; background: var(--bloc); border-radius: .4rem; white-space: pre-wrap; }
 code { font-family: ui-monospace, monospace; background: var(--bloc); padding: 0 .2em; }
 .note, footer { color: var(--doux); font-size: .85rem; }
+#recharger { border-color: var(--accent); color: var(--accent); }
 #bilan { font-size: 1.15rem; font-weight: 600; margin-top: 1.5rem; }
 #alertes { padding-left: 1.2rem; }
 #alertes:empty { display: none; }

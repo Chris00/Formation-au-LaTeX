@@ -259,6 +259,43 @@
     afficher();
   }
 
+  /* ----- Version : date de publication, donnée par le serveur ----- */
+
+  const FICHIERS = ["index.html", "style.css", "moteur.js", "exercices.js", "page.js"];
+  let version = 0;  // date de la plus ancienne copie utilisée par cette page
+
+  async function dateFichier(f, cache) {
+    const r = await fetch(f, { cache });
+    return r.ok ? Date.parse(r.headers.get("Last-Modified")) || 0 : 0;
+  }
+
+  async function lireVersion() {
+    try {
+      // Le navigateur peut garder un vieux script avec une page récente.
+      const dates = await Promise.all(FICHIERS.slice(1).map((f) => dateFichier(f, "force-cache")));
+      version = Math.min(Date.parse(document.lastModified), ...dates);
+    } catch { /* page ouverte sans serveur */ }
+    const d = new Date(version || document.lastModified);
+    $("version").textContent = "Version du " +
+      d.toLocaleString("fr-BE", { dateStyle: "long", timeStyle: "short" }) + ".";
+    chercherVersion();
+  }
+
+  async function chercherVersion() {
+    if (!version || document.hidden) return;
+    try {
+      if (await dateFichier("exercices.js", "no-store") > version) $("recharger").hidden = false;
+    } catch { /* hors ligne */ }
+  }
+
+  $("recharger").addEventListener("click", async () => {
+    try { await Promise.all(FICHIERS.concat("./").map((f) => fetch(f, { cache: "reload" }))); } catch { /* hors ligne */ }
+    location.reload();
+  });
+  document.addEventListener("visibilitychange", chercherVersion);
+  setInterval(chercherVersion, 60000);
+  lireVersion();
+
   $("code").addEventListener("input", () => { etat.code = $("code").value; sauver(); apercu(); });
   $("code").addEventListener("keydown", (e) => {
     if (e.key === "Enter" && (e.ctrlKey || e.metaKey)) { e.preventDefault(); verifier(); }
