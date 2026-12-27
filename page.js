@@ -262,6 +262,8 @@
   /* ----- Version : date de publication, donnée par le serveur ----- */
 
   const FICHIERS = ["index.html", "style.css", "moteur.js", "exercices.js", "page.js"];
+  // GitHub Pages date les fichiers d'une même publication à quelques secondes près.
+  const TOLERANCE = 20000;  // ms
   let version = 0;  // date de la plus ancienne copie utilisée par cette page
 
   async function dateFichier(f, cache) {
@@ -284,7 +286,7 @@
   async function chercherVersion() {
     if (!version || document.hidden) return;
     try {
-      if (await dateFichier("exercices.js", "no-store") > version) $("recharger").hidden = false;
+      if (await dateFichier("exercices.js", "no-store") > version + TOLERANCE) $("recharger").hidden = false;
     } catch { /* hors ligne */ }
   }
 
