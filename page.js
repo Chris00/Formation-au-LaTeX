@@ -48,11 +48,17 @@
     [/^\\emph\{([^{}]*)\}/, (m) => elt("em", "", m[1])],
     [/^\\textbf\{([^{}]*)\}/, (m) => elt("strong", "", m[1])],
     [/^\\(ref|autoref|cref)\{([^{}]*)\}/, (m) =>
-      (m[1] === "ref" ? "" : (m[2].startsWith("tab:") ? "tableau" : "figure") + INSECABLE) + ((ex.refs || {})[m[2]] || "??")],
+      (m[1] === "ref" ? "" : (m[2].startsWith("tab:") ? "tableau" : "figure") + INSECABLE) + (refs[m[2]] || "??")],
     [/^\\cite(?:\[([^\]]*)\])?\{([^{}]*)\}/, (m) =>
       "[" + m[2] + (m[1] ? ", " + m[1].replace(/~/g, INSECABLE) : "") + "]"],
-    [/^\\(?:qty|SI)\{([^{}]*)\}\{([^{}]*)\}/, (m) => m[1].replace(".", ",") + INSECABLE +
-      m[2].replace(/\\kilo\s*\\met(re|er)/, "km").replace(/\\/g, "")],
+    [/^\\(?:qty|SI)\{([^{}]*)\}\{([^{}]*)\}/, (m) => {
+      const f = afficheUnite(m[2]);
+      f.prepend(afficheNombre(m[1]) + INSECABLE);
+      return f;
+    }],
+    [/^\\(?:unit|si)\{([^{}]*)\}/, (m) => afficheUnite(m[1])],
+    [/^\\num\{([^{}]*)\}/, (m) => afficheNombre(m[1])],
+    [/^\\textdegree(?![a-zA-Z])(\{\}|\s+)?/, () => "°"],
     [/^[{}]/, () => ""],
     [/^\\([a-zA-Z]+|.)/, (m) => elt("span", "inconnu", m[0])],
   ];
@@ -76,51 +82,121 @@
     vider();
   }
 
-  // KaTeX ne connaît pas siunitx : \qty{9.8}{\m\per\s\squared} -> 9{,}8\,\text{m}\,\text{s}^{-2}
-  function unites(corps) {
-    return corps.replace(/\\(?:qty|SI)\{([^{}]*)\}\{([^{}]*)\}/g, (_, n, u) => {
-      let par = false;
-      const res = [];
-      for (const [, nom] of u.matchAll(/\\([a-zA-Z]+)/g)) {
-        const d = res[res.length - 1];
-        if (nom === "per") par = true;
-        else if (nom === "squared" && d) d.exp *= 2;
-        else if (nom === "cubed" && d) d.exp *= 3;
-        else { res.push({ nom, exp: par ? -1 : 1 }); par = false; }
-      }
-      const unite = res.map((r) => `\\text{${r.nom}}` + (r.exp === 1 ? "" : `^{${r.exp}}`)).join("\\,");
-      return n.replace(".", "{,}") + "\\," + (unite || `\\text{${u}}`);
+  // Nombres et unités de siunitx, dans le texte...
+  function afficheUnite(u) {
+    const f = document.createDocumentFragment();
+    Lecture.unite(u).forEach(([nom, exp], i) => {
+      f.append((i ? FINE : "") + nom);
+      if (exp) f.append(elt("sup", "", exp));
     });
+    return f;
+  }
+  function afficheNombre(n) {
+    const r = Lecture.nombre(n);
+    return r ? r.entier + r.decimales : n;
+  }
+  // ... et en maths, car KaTeX ne les connaît pas : \qty{9.8}{\m\per\s} -> 9{,}8\,\text{m}\,\text{s}^{−1}
+  function siunitxEnMaths(corps) {
+    const nombre = (n) => afficheNombre(n).replace(",", "{,}").replaceAll(FINE, "\\,");
+    const unite = (u) => Lecture.unite(u)
+      .map(([nom, exp]) => `\\text{${nom.replaceAll(FINE, "}\\,\\text{").replace("%", "\\%")}}` + (exp && `^{${exp}}`)).join("\\,");
+    return corps.replace(/\\(?:qty|SI)\{([^{}]*)\}\{([^{}]*)\}/g, (_, n, u) => nombre(n) + "\\," + unite(u))
+      .replace(/\\(?:unit|si)\{([^{}]*)\}/g, (_, u) => unite(u))
+      .replace(/\\num\{([^{}]*)\}/g, (_, n) => nombre(n));
   }
 
-  function apercu() {
-    const zone = $("apercu");
-    zone.parentElement.hidden = ex.apercu === false;
-    if (ex.apercu === false) return;
-    zone.replaceChildren();
-    let par = elt("div", "par");
-    zone.append(par);
-    for (const m of Moteur.morceaux($("code").value)) {
-      if (m.math) {
-        const corps = m.source.replace(/\u0001/g, "")
-          .replace(/^(\$\$|\$|\\\[|\\\()([\s\S]*)(\$\$|\$|\\\]|\\\))$/, "$2")
-          .replace(/^\\begin\{(math|displaymath)\}([\s\S]*)\\end\{\1\}$/, "$2");
-        const e = elt("span");
-        try {
-          katex.render(unites(corps), e, { displayMode: m.affiche, macros: { ...ex.macros } });
-        } catch (err) {
-          e.className = "inconnu";
-          e.textContent = m.source;
-          e.title = String(err.message);
-        }
-        par.append(e);
-      } else {
-        m.source.split(/\n[ \t]*\n\s*/).forEach((t, i) => {
-          if (i) { par = elt("div", "par"); zone.append(par); }
-          rendreTexte(par, t);
-        });
-      }
+  function rendreMath(cible, m) {
+    const corps = m.source.replace(/\u0001/g, "")
+      .replace(/^(\$\$|\$|\\\[|\\\()([\s\S]*?)(\$\$|\$|\\\]|\\\))$/, "$2")
+      .replace(/^\\begin\{(math|displaymath)\}([\s\S]*)\\end\{\1\}$/, "$2");
+    const e = elt("span");
+    try {
+      katex.render(siunitxEnMaths(corps), e, { displayMode: m.affiche, macros: { ...ex.macros } });
+    } catch (err) {
+      e.className = "inconnu";
+      e.textContent = m.source;
+      e.title = String(err.message);
     }
+    cible.append(e);
+  }
+
+  // Texte et maths, sans changer de paragraphe : case, légende...
+  function rendreLigne(cible, code) {
+    for (const m of Moteur.morceaux(code)) {
+      if (m.math) rendreMath(cible, m);
+      else rendreTexte(cible, m.source);
+    }
+    return cible;
+  }
+
+  function rendreParagraphes(cible, code) {
+    let par = elt("div", "par");
+    cible.append(par);
+    for (const m of Moteur.morceaux(code)) {
+      if (m.math) { rendreMath(par, m); continue; }
+      m.source.split(/\n[ \t]*\n\s*/).forEach((t, i) => {
+        if (i) { par = elt("div", "par"); cible.append(par); }
+        rendreTexte(par, t);
+      });
+    }
+  }
+
+  function rendreTableau(cible, { colonnes, rangs, filets }) {
+    // Colonnes S : même largeur avant la virgule, et après.
+    const largeur = (j, partie) => Math.max(0, ...rangs.flatMap((r) => r.cases)
+      .filter((c) => c.nombre && c.colonne === j).map((c) => c.nombre[partie].length));
+    for (const r of rangs) r.cases.reduce((j, c) => (c.colonne = j) + c.n, 0);
+    const table = elt("table");
+    rangs.forEach((r, i) => {
+      const tr = elt("tr");
+      const dessous = i === rangs.length - 1 ? filets : [];
+      for (const c of r.cases) {
+        const td = elt("td", "col-" + c.type), j = c.colonne, fin = j + c.n;
+        if (c.n > 1) td.colSpan = c.n;
+        if (c.nombre) {
+          for (const partie of ["entier", "decimales"]) {
+            const e = elt("span", partie, c.nombre[partie]);
+            e.style.minWidth = largeur(j, partie) + "ch";
+            td.append(e);
+          }
+        } else rendreLigne(td, c.code);
+        if (colonnes.filets[j]) td.classList.add("filet-gauche");
+        if (colonnes.filets[fin]) td.classList.add("filet-droit");
+        if (colonnes.serre[j]) td.classList.add("serre-gauche");
+        if (colonnes.serre[fin]) td.classList.add("serre-droit");
+        for (const [liste, cote] of [[r.filets, "haut"], [dessous, "bas"]]) {
+          for (const f of liste) if (f.de <= fin && f.a > j) td.classList.add(cote, cote + "-" + f.type);
+        }
+        tr.append(td);
+      }
+      table.append(tr);
+    });
+    cible.append(table);
+  }
+
+  let refs;  // numéros affichés par \ref
+  const RENDUS = {
+    texte: (cible, b) => rendreParagraphes(cible, b.code),
+    tableau: (cible, b) => rendreTableau(cible, b.tableau),
+    legende: (cible, b, numero) => cible.append(rendreLigne(elt("div", "legende", `Tableau ${numero} – `), b.code)),
+    flottant: (cible, b) => {
+      const e = elt("div", b.centre ? "flottant centre" : "flottant");
+      for (const x of b.blocs) RENDUS[x.type](e, x, b.numero);
+      cible.append(e);
+    },
+  };
+
+  function apercu() {
+    const contenu = elt("div");
+    try {
+      const blocs = Lecture.blocs(Moteur.zones($("code").value).tout);
+      refs = { ...ex.refs };
+      for (const b of blocs) if (b.label) refs[b.label] = b.numero;
+      for (const b of blocs) RENDUS[b.type](contenu, b);
+    } catch (err) {
+      contenu.replaceChildren(riche(elt("p", "impossible"), "Aperçu impossible.  " + err.message));
+    }
+    $("apercu").replaceChildren(contenu);
   }
 
   /* ----- Résultat et indices ----- */
@@ -261,7 +337,8 @@
 
   /* ----- Version : date de publication, donnée par le serveur ----- */
 
-  const FICHIERS = ["index.html", "style.css", "moteur.js", "exercices.js", "page.js"];
+  const FICHIERS = [...document.querySelectorAll("script[src], link[rel=stylesheet]")]
+    .map((e) => e.src || e.href).filter((u) => !u.includes("/katex/"));
   // GitHub Pages date les fichiers d'une même publication à quelques secondes près.
   const TOLERANCE = 20000;  // ms
   let version = 0;  // date de la plus ancienne copie utilisée par cette page
@@ -274,7 +351,7 @@
   async function lireVersion() {
     try {
       // Le navigateur peut garder un vieux script avec une page récente.
-      const dates = await Promise.all(FICHIERS.slice(1).map((f) => dateFichier(f, "force-cache")));
+      const dates = await Promise.all(FICHIERS.map((f) => dateFichier(f, "force-cache")));
       version = Math.min(Date.parse(document.lastModified), ...dates);
     } catch { /* page ouverte sans serveur */ }
     const d = new Date(version || document.lastModified);
@@ -291,7 +368,7 @@
   }
 
   $("recharger").addEventListener("click", async () => {
-    try { await Promise.all(FICHIERS.concat("./").map((f) => fetch(f, { cache: "reload" }))); } catch { /* hors ligne */ }
+    try { await Promise.all(FICHIERS.concat("./", "index.html").map((f) => fetch(f, { cache: "reload" }))); } catch { /* hors ligne */ }
     location.reload();
   });
   document.addEventListener("visibilitychange", chercherVersion);

@@ -127,4 +127,38 @@ for (const [id, a, b, attendu] of V) {
   const ok = r.fautes.every((f) => f.etat === "corrigee") && !r.alertes.length;
   assert.equal(ok, attendu, `${id} : ${a} -> ${b}\n${etats(par[id], src)}\n${r.alertes}`);
 }
+// Lecture des tableaux et des unités
+const L = require("../lecture.js");
+const FINE = "\u202f";
+assert.deepEqual(L.nombre("-1084.6"), { entier: "−1084", decimales: ",6" });
+assert.deepEqual(L.nombre("139820"), { entier: "139" + FINE + "820", decimales: "" });
+assert.equal(L.nombre("Masse"), null);
+assert.deepEqual(L.unite("\\m\\per\\s\\squared"), [["m", ""], ["s", "−2"]]);
+assert.deepEqual(L.unite("\\gram\\per\\centi\\meter\\cubed"), [["g", ""], ["cm", "−3"]]);
+assert.deepEqual(L.unite("\\per\\cubic\\cm"), [["cm", "−3"]]);
+assert.deepEqual(L.unite("g/cm^3"), [["g/cm", "3"]]);
+assert.deepEqual(L.unite("m.s^{-2}"), [["m" + FINE + "s", "−2"]]);
+assert.deepEqual(L.colonnes("@{}l|S[table-format=2.2]p{3cm}@{}"),
+  { types: ["l", "S", "p"], filets: [false, true, false, false], serre: [true, false, false, true] });
+assert.deepEqual(L.colonnes("*{3}{c|}").filets, [false, true, true, true]);
+for (const id of ["planetes", "metaux"]) {
+  for (const code of [par[id].depart, par[id].solution]) {
+    const f = L.blocs(code)[0], t = f.blocs.find((b) => b.type === "tableau").tableau;
+    assert.equal(t.colonnes.types.length, 3);
+    assert.ok(t.rangs.every((r) => r.cases.length === 3));
+  }
+  const f = L.blocs(par[id].solution)[0];
+  assert.deepEqual([f.label, f.numero, f.centre], ["tab:" + id, 1, true]);
+  assert.equal(f.blocs[0].type, "legende");
+}
+assert.equal(L.blocs(par.planetes.depart)[0].label, null);  // \label avant \caption
+assert.equal(L.tableau("lcc", "\\multicolumn{2}{c}{a}& \\{b\\&\\}\\\\ \\cmidrule(lr){1-2} c").rangs[1].filets[0].a, 2);
+for (const [format, corps, message] of [
+  ["lS", "a& Masse\\\\", /accolades/],
+  ["lc", "a& b& c\\\\", /trop de cases/],
+  ["lc", "a& b \\midrule", /manque.*avant/],
+  ["lz", "a& b", /type de colonne/],
+]) assert.throws(() => L.tableau(format, corps), message);
+assert.throws(() => L.blocs("\\begin{table} \\begin{tabular}{l} a"), /Il manque/);
+
 console.log(`${EX.length} exercices et ${V.length} variantes : tout est bon.`);

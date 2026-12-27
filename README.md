@@ -33,9 +33,8 @@ Ajouter un élément à la liste de `exercices.js` :
   suite.  À publier de préférence *après* la séance ;
 - `depart` : le texte fautif ; `solution` : une version correcte ;
 - `macros` (facultatif) : macros disponibles, au format de KaTeX ;
-- `apercu: false` (facultatif) : cache l'aperçu, qui ne sait pas
-  afficher les tableaux ;
-- `refs` (facultatif) : numéros affichés pour `\ref` ;
+- `refs` (facultatif) : numéros affichés pour `\ref`.  Ceux des
+  tableaux du texte sont calculés ;
 - `fautes` : pour chacune,
   - `theme`, `regle`, `correction` : les indices ;
   - `mauvais` : expressions régulières qui repèrent la faute ;
@@ -52,7 +51,8 @@ les variantes à accepter ou à refuser.
 ## Limites
 
 Le correcteur reconnaît des fautes prévues ; il ne garantit pas que le
-reste est juste.  L'aperçu est approximatif.
+reste est juste.  L'aperçu est approximatif : KaTeX affiche les maths,
+`lecture.js` lit les tableaux et les unités, `page.js` les affiche.
 
 ## Licence des composants
 

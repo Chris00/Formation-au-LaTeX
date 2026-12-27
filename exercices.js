@@ -413,7 +413,6 @@ où $\langle \cdot, \cdot \rangle$ est le produit scalaire.  L'égalité a lieu 
       titre: "Deux planètes",
       seance: 3,
       classe: true,
-      apercu: false,
       consigne: "Ce texte contient 9 fautes.  La source [1] a la clef « nasa » dans le fichier .bib.",
       depart: R`\begin{table}
   \begin{tabular}{|l|c|c|}
@@ -552,7 +551,6 @@ Le tableau~\ref{tab:planetes} reprend les valeurs de~\cite{nasa}.
       id: "metaux",
       titre: "Trois métaux",
       seance: 3,
-      apercu: false,
       consigne: "Ce tableau et la phrase qui suit contiennent 10 fautes.  Donnez au tableau l'étiquette (label) « tab:metaux ».",
       depart: R`\begin{table}[htb]
   \centering

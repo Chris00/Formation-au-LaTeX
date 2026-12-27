@@ -37,6 +37,29 @@ textarea { width: 100%; padding: .7rem; border: 1px solid var(--bord); border-ra
   font-family: KaTeX_Main, serif; font-size: 1.1rem; overflow-x: auto; }
 #apercu .par { margin: 0 0 .8em; }
 #apercu .inconnu { color: var(--accent); font-family: ui-monospace, monospace; font-size: .85em; }
+#apercu .impossible { color: var(--accent); font: .95rem/1.5 system-ui, sans-serif; margin: 0; }
+#apercu .flottant { margin: 0 0 1.2em; }
+#apercu .centre { text-align: center; }
+#apercu .centre table { margin-inline: auto; }
+#apercu sup { line-height: 0; }
+#apercu .legende { text-align: center; margin: .4em 0; }
+#apercu table { border-collapse: collapse; line-height: 1.3; }
+#apercu td { padding: .1em .4em; text-align: center; white-space: nowrap; vertical-align: baseline; border: 0 solid currentColor; }
+#apercu .col-l { text-align: left; }
+#apercu .col-r { text-align: right; }
+#apercu .col-p { text-align: left; white-space: normal; }
+#apercu .entier { display: inline-block; text-align: right; }
+#apercu .decimales { display: inline-block; text-align: left; }
+#apercu .filet-gauche { border-left-width: 1px; }
+#apercu .filet-droit { border-right-width: 1px; }
+#apercu .serre-gauche { padding-left: 0; }
+#apercu .serre-droit { padding-right: 0; }
+#apercu .haut { border-top-width: 1px; }
+#apercu .bas { border-bottom-width: 1px; }
+#apercu :is(.haut-toprule, .haut-midrule) { padding-top: .35em; }
+#apercu .bas-bottomrule { padding-bottom: .35em; }
+#apercu .haut-toprule { border-top-width: 2px; }
+#apercu .bas-bottomrule { border-bottom-width: 2px; }
 pre { overflow-x: auto; padding: .7rem; background: var(--bloc); border-radius: .4rem; white-space: pre-wrap; }
 code { font-family: ui-monospace, monospace; background: var(--bloc); padding: 0 .2em; }
 .note, footer { color: var(--doux); font-size: .85rem; }
