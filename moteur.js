@@ -87,6 +87,11 @@
         "ou `«mot»`.  Votre clavier insère peut-être lui-même des espaces insécables." },
     { zone: "texte", re: /\\(fg|ier|iere|ieme)[ \n]+(?=[a-zà-ÿ0-9(])/gi,
       message: "L'espace après une macro est « mangée » : écrivez par exemple `\\fg{} ` ou `\\fg\\ `." },
+    { zone: "tout", re: /\\(?:qty|SI|unit|si)\s*(?:\{[^{}]*\}\s*)?\{[^{}]*[°µμ]/g,
+      message: "`siunitx` imprime mal les caractères `°` et `µ` : `\\qty{20}{°C}` donne « 20 řC ».  " +
+        "Écrivez `\\degreeCelsius`, `\\degree` ou `\\micro`." },
+    { zone: "tout", re: /\\(?:unit|si)\s*\{\s*[-+\d][^{}]*\}/g,
+      message: "`\\unit` ne prend que l'unité.  Pour un nombre et son unité : `\\qty{20}{\\m}`." },
     { zone: "texte", re: /\\\\\s*\n\s*\n/g,
       message: "N'utilisez pas `\\\\` à la fin d'un paragraphe : une ligne vide suffit." },
   ];
