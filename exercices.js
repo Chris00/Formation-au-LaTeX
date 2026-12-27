@@ -295,6 +295,38 @@ On peut par exemple appliquer ce résultat aux fonctions $\sin(x)$, $\ln(1+x)$, 
       ],
     },
     {
+      id: "trois-egalites",
+      titre: "Trois égalités",
+      seance: 2,
+      consigne: "Ce code compile, mais le résultat se lit mal : regardez l'aperçu.  Deux améliorations sont attendues.",
+      depart: R`\begin{equation*}
+  A_{ij} = a_h(\varphi_i, \varphi_j),
+  x_i = c_i,
+  b_i = b_h(\varphi_i).
+\end{equation*}
+`,
+      solution: R`\begin{equation*}
+  A_{ij} = a_h(\varphi_i, \varphi_j), \qquad
+  x_i = c_i
+  \qquad\text{et}\qquad
+  b_i = b_h(\varphi_i).
+\end{equation*}
+`,
+      fautes: [
+        { theme: "Voit-on d'un coup d'œil combien il y a d'égalités ?",
+          regle: "En maths, les espaces et les retours à la ligne du code sont ignorés.  Il faut séparer les égalités soi-même, avec `\\quad` ou `\\qquad` (ou en mettre une par ligne avec `align*` ou `gather*`).",
+          correction: R`\varphi_j), \qquad x_i = c_i`,
+          mauvais: [{ re: /\\varphi_\{?j\}?\s*\)[\s,&]*x_/ }, { re: /c_\{?i\}?[\s,&]*b_/ }],
+          bon: [{ re: /\\varphi_\{?j\}?\s*\)[^=]*?(\\qq?uad|\\\\|\\end|\\\])[^=]*x_\{?i\}?\s*&?\s*=/ },
+                { re: /c_\{?i\}?[^=]*?(\\qq?uad|\\\\|\\end|\\\])[^=]*b_\{?i\}?\s*&?\s*=/ }] },
+        { theme: "Lisez la formule à voix haute : que dites-vous avant la dernière égalité ?",
+          regle: "Une formule fait partie de la phrase : la dernière égalité d'une énumération est introduite par « et », dans `\\text`.",
+          correction: R`x_i = c_i \qquad\text{et}\qquad b_i`,
+          mauvais: [{ re: /c_\{?i\}?(?![^=]*(\bet\b|\\\\))[^=]*b_\{?i\}?\s*&?\s*=/ }],
+          bon: [{ re: /c_\{?i\}?[^=]*(\\\\|\\(text|textrm|textnormal|mbox|intertext|shortintertext)\{[^{}]*\bet\b|(\\end\{[^{}]*\}|\\\])\s*et\b)[^=]*b_\{?i\}?\s*&?\s*=/ }] },
+      ],
+    },
+    {
       id: "valeur-propre",
       titre: "Valeur propre",
       seance: 2,
